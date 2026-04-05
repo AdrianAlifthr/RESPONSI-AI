@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animal Classifier Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171b24;
+      --line: #2a3040;
+      --text: #e6ebf5;
+      --muted: #9aa4bb;
+      --primary: #4f8cff;
+      --primary-2: #6ea2ff;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--text);
+      font-family: Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(1000px 700px at 90% -10%, rgba(79, 140, 255, 0.18), transparent 45%),
+        radial-gradient(800px 600px at -10% 110%, rgba(110, 162, 255, 0.12), transparent 45%),
+        var(--bg);
+    }
+
+    .container {
+      width: min(820px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.35);
+    }
+
+    .header {
+      padding: 22px 24px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.16rem;
+      font-weight: 640;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .content {
+      display: grid;
+      gap: 16px;
+      padding: 20px 24px 24px;
+    }
+
+    .upload-panel {
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+      text-align: center;
+      padding: 22px;
+      border: 1px dashed #3a4360;
+      border-radius: 12px;
+      background: rgba(79, 140, 255, 0.04);
+    }
+
+    input[type="file"] {
+      width: min(460px, 100%);
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #10151f;
+      color: var(--text);
+    }
+
+    .button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(90deg, var(--primary), var(--primary-2));
+      transition: transform 0.12s ease, filter 0.2s ease;
+    }
+
+    .button:hover {
+      filter: brightness(1.05);
+    }
+
+    .button:active {
+      transform: translateY(1px);
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .preview-wrap {
+      display: grid;
+      gap: 10px;
+      justify-items: start;
+    }
+
+    .preview {
+      width: 260px;
+      height: 260px;
+      display: none;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #0a0d13;
+    }
+
+    .status {
+      min-height: 22px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .status.success {
+      color: var(--success);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .result {
+      display: none;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #10141d;
+    }
+
+    .prediction {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+
+    .confidence {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .probs {
+      margin-top: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 80px 1fr 54px;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.88rem;
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      border: 1px solid #2f3648;
+      background: #252b39;
+      overflow: hidden;
+    }
+
+    .fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #4f8cff, #8cb5ff);
+    }
+
+    .score {
+      text-align: right;
+      color: #c7d4ef;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px;
+      }
+
+      .header,
+      .content {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .preview {
+        width: 100%;
+        height: auto;
+        max-height: 340px;
+      }
+
+      .prob-row {
+        grid-template-columns: 70px 1fr 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1 class="title">Animal Face Classifier</h1>
+      <p class="subtitle">Upload an image to run inference with your trained ResNet50 model.</p>
+    </header>
+
+    <section class="content">
+      <div class="upload-panel">
+        <input id="fileInput" type="file" accept="image/*" />
+        <button id="runBtn" class="button" type="button">Run Inference</button>
+        <p class="hint">Supported formats: JPG, JPEG, PNG, WEBP</p>
+      </div>
+
+      <div class="preview-wrap">
+        <img id="preview" class="preview" alt="Image preview" />
+        <div id="status" class="status"></div>
+      </div>
+
+      <article id="result" class="result">
+        <p id="predictionText" class="prediction"></p>
+        <p id="confidenceText" class="confidence"></p>
+        <div id="probabilities" class="probs"></div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const runBtn = document.getElementById("runBtn");
+    const preview = document.getElementById("preview");
+    const statusEl = document.getElementById("status");
+    const resultEl = document.getElementById("result");
+    const predictionText = document.getElementById("predictionText");
+    const confidenceText = document.getElementById("confidenceText");
+    const probabilitiesEl = document.getElementById("probabilities");
+
+    function setStatus(message, type = "") {
+      statusEl.textContent = message;
+      statusEl.className = `status ${type}`.trim();
+    }
+
+    function showPreview(file) {
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+    }
+
+    function renderProbabilities(probabilities) {
+      probabilitiesEl.innerHTML = "";
+      const items = Object.entries(probabilities).sort((a, b) => b[1] - a[1]);
+
+      for (const [label, value] of items) {
+        const row = document.createElement("div");
+        row.className = "prob-row";
+
+        const labelEl = document.createElement("div");
+        labelEl.textContent = label;
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+
+        const fill = document.createElement("div");
+        fill.className = "fill";
+        fill.style.width = `${Math.max(0, Math.min(100, value))}%`;
+        bar.appendChild(fill);
+
+        const score = document.createElement("div");
+        score.className = "score";
+        score.textContent = `${value.toFixed(1)}%`;
+
+        row.appendChild(labelEl);
+        row.appendChild(bar);
+        row.appendChild(score);
+        probabilitiesEl.appendChild(row);
+      }
+    }
+
+    runBtn.addEventListener("click", async () => {
+      const file = fileInput.files?.[0];
+      if (!file) {
+        setStatus("Please select an image first.", "error");
+        return;
+      }
+
+      showPreview(file);
+      resultEl.style.display = "none";
+      setStatus("Running inference...");
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("/predict", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload.detail || "Inference request failed.");
+        }
+
+        const data = await response.json();
+        predictionText.textContent = `Prediction: ${data.predicted_label}`;
+        confidenceText.textContent = `Confidence: ${Number(data.confidence).toFixed(2)}%`;
+        renderProbabilities(data.probabilities);
+        resultEl.style.display = "block";
+        setStatus("Inference completed.", "success");
+      } catch (error) {
+        setStatus(error.message || "Unexpected error.", "error");
+      }
+    });
+  </script>
+</body>
+</html>
